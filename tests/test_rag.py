@@ -32,3 +32,14 @@ def test_answer_cites_evidence():
 def test_abstains_on_unanswerable():
     result = answer(make_index(), "petrol price Kathmandu today")
     assert result["refused"]
+
+
+def test_article_question_is_answered():
+    text = TEXT + """
+10. Not to Deprive of Citizenship: (1) No citizen of Nepal shall be deprived
+of the right to obtain citizenship under this Constitution of Nepal.
+"""
+    index = HybridIndex(chunk_document(text, "sample"))
+    result = answer(index, "What does Article 10 say about the right to citizenship?")
+    assert not result["refused"]
+    assert "citizenship" in result["answer"].lower()

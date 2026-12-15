@@ -7,11 +7,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TOKEN = re.compile(r"[a-z0-9]+")
-STOP = set("the a an of to in and or is are be shall by for with as on at from that this it its".split())
+STOP = set(
+    "the a an of to in and or is are be shall by for with as on at from that this it its "
+    "what does do say says about which who whom when where why how can could article".split()
+)
 
 
 def tokens(text: str) -> list[str]:
-    return [t for t in TOKEN.findall(text.lower()) if t not in STOP and len(t) > 2]
+    return [t for t in TOKEN.findall(text.lower())
+            if t not in STOP and (len(t) > 2 or t.isdigit())]
 
 
 @dataclass
@@ -85,6 +89,13 @@ class HybridIndex:
             ranked = sorted(scores, key=scores.get, reverse=True)[:30]
             for rank, idx in enumerate(ranked):
                 fused[idx] = fused.get(idx, 0) + 1.0 / (60 + rank + 1)
+        match = re.search(r"article\s+(\d{1,3})\b", query.lower())
+        if match:
+            prefix = f"{match.group(1)}."
+            for i, chunk in enumerate(self.chunks):
+                if chunk.text.startswith(prefix):
+                    fused[i] = fused.get(i, 0) + 1.0
+                    break
         best = sorted(fused, key=fused.get, reverse=True)[:top_k]
         return [(self.chunks[i], fused[i]) for i in best]
 

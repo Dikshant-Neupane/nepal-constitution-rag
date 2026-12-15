@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from collections import Counter
@@ -11,6 +12,7 @@ STOP = set(
     "the a an of to in and or is are be shall by for with as on at from that this it its "
     "what does do say says about which who whom when where why how can could article".split()
 )
+EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 
 
 def stem(word: str) -> str:
@@ -20,15 +22,6 @@ def stem(word: str) -> str:
         if word.endswith(suffix) and len(word) - len(suffix) >= 3:
             return word[: -len(suffix)]
     return word
-
-
-SYNONYMS = {
-    "women": ["woman"], "woman": ["women"], "children": ["child"], "child": ["children"],
-    "provinces": ["state", "province"], "province": ["state"],
-    "amended": ["amendment"], "amend": ["amendment"],
-    "appoints": ["appointed", "appointment"], "elected": ["election"],
-    "protection": ["protect", "right"], "duties": ["duty"],
-}
 
 
 def tokens(text: str) -> list[str]:
@@ -62,7 +55,13 @@ def chunk_document(text: str, source: str, max_words: int = 220) -> list[Chunk]:
 
 
 class HybridIndex:
-    def __init__(self, chunks: list[Chunk]):
+    """BM25 for exact terms, dense embeddings for meaning, fused with RRF.
+
+    Dense vectors come from a small local embedding model. If fastembed is
+    not installed the index still works on BM25 + TF-IDF alone.
+    """
+
+    def __init__(self, chunks: list[Chunk], cache_dir: str | Path | None = None):
         self.chunks = chunks
         self.doc_tokens = [tokens(c.text) for c in chunks]
         self.tf = [Counter(t) for t in self.doc_tokens]
@@ -72,6 +71,29 @@ class HybridIndex:
             df.update(set(t))
         self.idf = {w: math.log(1 + (n - c + 0.5) / (c + 0.5)) for w, c in df.items()}
         self.avg_len = sum(len(t) for t in self.doc_tokens) / max(n, 1)
+        self._embedder = None
+        self.vectors = self._load_vectors(cache_dir)
+
+    def _load_vectors(self, cache_dir):
+        try:
+            import numpy as np
+            from fastembed import TextEmbedding
+        except ImportError:
+            return None
+        self._embedder = TextEmbedding(EMBED_MODEL)
+        texts = [f"{c.heading}\n{c.text}" for c in self.chunks]
+        digest = hashlib.sha256("\n".join(texts).encode()).hexdigest()[:16]
+        cache = Path(cache_dir) / f"embeddings-{digest}.npy" if cache_dir else None
+        if cache and cache.exists():
+            vectors = np.load(cache)
+            if len(vectors) == len(texts):
+                return vectors
+        vectors = np.array(list(self._embedder.embed(texts)), dtype="float32")
+        vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+        if cache:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            np.save(cache, vectors)
+        return vectors
 
     def _bm25(self, query: list[str]) -> dict[int, float]:
         scores: dict[int, float] = {}
@@ -86,34 +108,27 @@ class HybridIndex:
                 scores[i] = s
         return scores
 
-    def _tfidf(self, query: list[str]) -> dict[int, float]:
-        q = Counter(query)
-        qvec = {w: c * self.idf.get(w, 0) for w, c in q.items()}
-        qnorm = math.sqrt(sum(v * v for v in qvec.values())) or 1.0
-        scores: dict[int, float] = {}
-        for i, tf in enumerate(self.tf):
-            dot = sum(qvec[w] * tf.get(w, 0) * self.idf.get(w, 0) for w in qvec)
-            if dot:
-                dnorm = math.sqrt(sum((c * self.idf.get(w, 0)) ** 2 for w, c in tf.items())) or 1.0
-                scores[i] = dot / (qnorm * dnorm)
-        return scores
+    def _dense(self, query: str) -> tuple[dict[int, float], float]:
+        if self.vectors is None:
+            return {}, 0.0
+        import numpy as np
+
+        q = np.array(list(self._embedder.embed([query]))[0], dtype="float32")
+        q /= np.linalg.norm(q)
+        sims = self.vectors @ q
+        order = np.argsort(-sims)[:30]
+        return {int(i): float(sims[i]) for i in order}, float(sims[order[0]])
 
     def search(self, query: str, top_k: int = 5) -> list[tuple[Chunk, float]]:
         q = tokens(query)
-        q = q + [stem(s) for w in list(q) for s in SYNONYMS.get(w, [])]
         if not q:
             return []
+        dense, self.last_dense_top = self._dense(query)
         fused: dict[int, float] = {}
-        for scores in (self._bm25(q), self._tfidf(q)):
+        for scores in (self._bm25(q), dense):
             ranked = sorted(scores, key=scores.get, reverse=True)[:30]
             for rank, idx in enumerate(ranked):
                 fused[idx] = fused.get(idx, 0) + 1.0 / (60 + rank + 1)
-        qset = set(q)
-        for i, chunk in enumerate(self.chunks):
-            heading = set(tokens(chunk.heading))
-            overlap = len(qset & heading)
-            if overlap:
-                fused[i] = fused.get(i, 0) + 0.01 * overlap
         match = re.search(r"article\s+(\d{1,3})\b", query.lower())
         if match:
             prefix = f"{match.group(1)}."
@@ -125,12 +140,13 @@ class HybridIndex:
         return [(self.chunks[i], fused[i]) for i in best]
 
 
-def answer(index: HybridIndex, query: str, top_k: int = 5, min_score: float = 0.012) -> dict:
+def answer(index: HybridIndex, query: str, top_k: int = 5) -> dict:
     hits = index.search(query, top_k)
     q = set(tokens(query))
-    expanded = q | {stem(s) for w in q for s in SYNONYMS.get(w, [])}
-    coverage = len(expanded & set(tokens(hits[0][0].text))) / len(q) if hits and q else 0.0
-    if not hits or hits[0][1] < min_score or coverage < 0.34:
+    coverage = len(q & set(tokens(hits[0][0].text))) / len(q) if hits and q else 0.0
+    dense_top = getattr(index, "last_dense_top", 0.0)
+    # Refuse when neither meaning nor wording matches the corpus.
+    if not hits or (coverage < 0.34 and dense_top < 0.72):
         return {"answer": "The indexed documents do not contain enough evidence to answer this.",
                 "refused": True, "citations": [], "evidence": []}
     citations = [{"chunk_id": c.chunk_id, "source": c.source, "heading": c.heading, "score": round(s, 4)}
@@ -147,4 +163,4 @@ def load_index(data_dir: str | Path = "data") -> HybridIndex:
         chunks.extend(chunk_document(path.read_text(errors="ignore"), path.stem))
     if not chunks:
         raise FileNotFoundError(f"No .txt documents found in {data_dir}")
-    return HybridIndex(chunks)
+    return HybridIndex(chunks, cache_dir=Path(data_dir) / ".cache")

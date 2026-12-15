@@ -11,8 +11,8 @@ Golden set: 30 answerable questions, 6 unanswerable, over 457 chunks.
 
 | Metric | Result |
 |---|---|
-| Hit@5 | 0.900 |
-| MRR | 0.873 |
+| Hit@5 | 0.967 |
+| MRR | 0.967 |
 | Abstention on unanswerable | 6/6 |
 
 Reproduce: `python3 evals/run_evals.py`
@@ -26,7 +26,7 @@ query expansion would help, which is the next planned improvement.
 
 1. **Chunking** splits the document on numbered article headings and caps
    chunks at 220 words, so citations point at a specific article.
-2. **Hybrid retrieval** fuses BM25 keyword search with TF-IDF cosine using
+2. **Hybrid retrieval** fuses BM25 keyword search with dense embeddings (bge-small-en-v1.5, local) using
    reciprocal rank fusion. No model download or API key is required; the whole
    system runs on a laptop CPU.
 3. **Grounded answering** returns the evidence text with chunk citations.

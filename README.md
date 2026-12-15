@@ -8,6 +8,8 @@ questions the document does not cover instead of guessing.
 This README states only what was built and measured. Numbers below come from
 runs of the code in this repository.
 
+![Front page](docs/front-page.png)
+
 ## What was built
 
 - Corpus: the Constitution of Nepal English text, extracted to

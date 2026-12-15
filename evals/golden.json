@@ -1,0 +1,234 @@
+[
+  {
+    "expect": [
+      "fundamental law"
+    ],
+    "question": "What is the fundamental law of Nepal?"
+  },
+  {
+    "expect": [
+      "sovereignty",
+      "people"
+    ],
+    "question": "Where is sovereignty and state power vested?"
+  },
+  {
+    "expect": [
+      "official language",
+      "nepali"
+    ],
+    "question": "What is the official language of Nepal?"
+  },
+  {
+    "expect": [
+      "citizenship",
+      "deprived"
+    ],
+    "question": "Can a citizen be deprived of citizenship?"
+  },
+  {
+    "expect": [
+      "federal",
+      "democratic",
+      "republican"
+    ],
+    "question": "What form of government does Nepal have?"
+  },
+  {
+    "expect": [
+      "federation",
+      "local"
+    ],
+    "question": "What are the levels of the state structure?"
+  },
+  {
+    "expect": [
+      "constituent assembly"
+    ],
+    "question": "Who promulgated the constitution?"
+  },
+  {
+    "expect": [
+      "inconsistent",
+      "void"
+    ],
+    "question": "What happens to a law inconsistent with the constitution?"
+  },
+  {
+    "expect": [
+      "national flag"
+    ],
+    "question": "What is the national flag of Nepal?"
+  },
+  {
+    "expect": [
+      "mother tongues",
+      "languages"
+    ],
+    "question": "Which languages are languages of the nation?"
+  },
+  {
+    "expect": [],
+    "question": "What is the capital city traffic fine for speeding?",
+    "unanswerable": true
+  },
+  {
+    "expect": [],
+    "question": "How do I renew a driving licence online?",
+    "unanswerable": true
+  },
+  {
+    "expect": [],
+    "question": "What is the current price of petrol in Kathmandu?",
+    "unanswerable": true
+  },
+  {
+    "question": "Who is the head of state of Nepal?",
+    "expect": [
+      "president",
+      "head of state"
+    ]
+  },
+  {
+    "question": "At what age can a citizen vote?",
+    "expect": [
+      "eighteen years",
+      "right to vote"
+    ]
+  },
+  {
+    "question": "Is education free up to secondary level?",
+    "expect": [
+      "free education",
+      "secondary level"
+    ]
+  },
+  {
+    "question": "Can a law provide the death penalty?",
+    "expect": [
+      "death penalty"
+    ]
+  },
+  {
+    "question": "How long is the president's term of office?",
+    "expect": [
+      "term of office of the president",
+      "five years"
+    ]
+  },
+  {
+    "question": "Can citizens demand information from public bodies?",
+    "expect": [
+      "right to information",
+      "demand and receive information"
+    ]
+  },
+  {
+    "question": "Does the constitution protect privacy of correspondence?",
+    "expect": [
+      "right to privacy",
+      "correspondence"
+    ]
+  },
+  {
+    "question": "What is the national flower of Nepal?",
+    "expect": [
+      "rhododendron",
+      "national flower"
+    ]
+  },
+  {
+    "question": "What is the national animal of Nepal?",
+    "expect": [
+      "cow",
+      "national animal"
+    ]
+  },
+  {
+    "question": "What is the national bird of Nepal?",
+    "expect": [
+      "lophophorus",
+      "national bird"
+    ]
+  },
+  {
+    "question": "Is Nepal a secular state?",
+    "expect": [
+      "secular",
+      "federal democratic republican"
+    ]
+  },
+  {
+    "question": "Do citizens have a right to appropriate housing?",
+    "expect": [
+      "right to housing",
+      "appropriate housing"
+    ]
+  },
+  {
+    "question": "Do citizens have a right to employment?",
+    "expect": [
+      "right to employment"
+    ]
+  },
+  {
+    "question": "Do citizens have a right to food sovereignty?",
+    "expect": [
+      "food sovereignty"
+    ]
+  },
+  {
+    "question": "How many commissioners does the Election Commission have besides the chief?",
+    "expect": [
+      "election commission",
+      "chief commissioner"
+    ]
+  },
+  {
+    "question": "Who appoints the Auditor General?",
+    "expect": [
+      "auditor general",
+      "president"
+    ]
+  },
+  {
+    "question": "Is there a National Human Rights Commission?",
+    "expect": [
+      "national human rights commission"
+    ]
+  },
+  {
+    "question": "Can child labour be abolished under state policy?",
+    "expect": [
+      "child labour"
+    ]
+  },
+  {
+    "question": "What does the constitution say about caste based untouchability?",
+    "expect": [
+      "untouchability"
+    ]
+  },
+  {
+    "question": "Where is the national anthem set out?",
+    "expect": [
+      "national anthem",
+      "schedule-2"
+    ]
+  },
+  {
+    "question": "What is the exchange rate of the Nepali rupee today?",
+    "expect": [],
+    "unanswerable": true
+  },
+  {
+    "question": "How do I book a flight to Pokhara?",
+    "expect": [],
+    "unanswerable": true
+  },
+  {
+    "question": "What are the visa fees for tourists?",
+    "expect": [],
+    "unanswerable": true
+  }
+]

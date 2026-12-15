@@ -13,8 +13,26 @@ STOP = set(
 )
 
 
+def stem(word: str) -> str:
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    for suffix in ("ing", "edly", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
+
+
+SYNONYMS = {
+    "women": ["woman"], "woman": ["women"], "children": ["child"], "child": ["children"],
+    "provinces": ["state", "province"], "province": ["state"],
+    "amended": ["amendment"], "amend": ["amendment"],
+    "appoints": ["appointed", "appointment"], "elected": ["election"],
+    "protection": ["protect", "right"], "duties": ["duty"],
+}
+
+
 def tokens(text: str) -> list[str]:
-    return [t for t in TOKEN.findall(text.lower())
+    return [stem(t) for t in TOKEN.findall(text.lower())
             if t not in STOP and (len(t) > 2 or t.isdigit())]
 
 
@@ -82,6 +100,7 @@ class HybridIndex:
 
     def search(self, query: str, top_k: int = 5) -> list[tuple[Chunk, float]]:
         q = tokens(query)
+        q = q + [stem(s) for w in list(q) for s in SYNONYMS.get(w, [])]
         if not q:
             return []
         fused: dict[int, float] = {}
@@ -89,6 +108,12 @@ class HybridIndex:
             ranked = sorted(scores, key=scores.get, reverse=True)[:30]
             for rank, idx in enumerate(ranked):
                 fused[idx] = fused.get(idx, 0) + 1.0 / (60 + rank + 1)
+        qset = set(q)
+        for i, chunk in enumerate(self.chunks):
+            heading = set(tokens(chunk.heading))
+            overlap = len(qset & heading)
+            if overlap:
+                fused[i] = fused.get(i, 0) + 0.01 * overlap
         match = re.search(r"article\s+(\d{1,3})\b", query.lower())
         if match:
             prefix = f"{match.group(1)}."
@@ -103,7 +128,8 @@ class HybridIndex:
 def answer(index: HybridIndex, query: str, top_k: int = 5, min_score: float = 0.012) -> dict:
     hits = index.search(query, top_k)
     q = set(tokens(query))
-    coverage = len(q & set(tokens(hits[0][0].text))) / len(q) if hits and q else 0.0
+    expanded = q | {stem(s) for w in q for s in SYNONYMS.get(w, [])}
+    coverage = len(expanded & set(tokens(hits[0][0].text))) / len(q) if hits and q else 0.0
     if not hits or hits[0][1] < min_score or coverage < 0.34:
         return {"answer": "The indexed documents do not contain enough evidence to answer this.",
                 "refused": True, "citations": [], "evidence": []}

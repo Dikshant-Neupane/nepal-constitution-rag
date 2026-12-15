@@ -11,8 +11,8 @@ Golden set: 30 answerable questions, 6 unanswerable, over 457 chunks.
 
 | Metric | Result |
 |---|---|
-| Hit@5 | 0.967 |
-| MRR | 0.928 |
+| Hit@5 | 0.900 |
+| MRR | 0.873 |
 | Abstention on unanswerable | 6/6 |
 
 Reproduce: `python3 evals/run_evals.py`

@@ -21,9 +21,11 @@
   h1 { font-size:clamp(44px, 8vw, 96px); line-height:.95; font-weight:400; margin:34px 0 8px; }
   h1 em { color:var(--red); font-style:italic; }
   .sub { font-size:19px; max-width:620px; line-height:1.5; }
-  .cards { display:flex; gap:14px; margin:44px 0 8px; flex-wrap:wrap; }
-  .card { background:#fffdf7; border:1px solid var(--ink); padding:16px; width:230px;
-          box-shadow:5px 5px 0 var(--ink); transition:transform .35s cubic-bezier(.2,.9,.25,1.2); }
+  .cards { margin:44px 0 8px; overflow:hidden; cursor:grab; touch-action:pan-y; }
+  .cards:active { cursor:grabbing; }
+  .track { display:flex; gap:14px; width:max-content; padding:12px 6px 18px; will-change:transform; }
+  .card { background:#fffdf7; border:1px solid var(--ink); padding:16px; width:230px; flex:none;
+          user-select:none; box-shadow:5px 5px 0 var(--ink); transition:transform .35s cubic-bezier(.2,.9,.25,1.2); }
   .card:nth-child(1){transform:rotate(-3deg)} .card:nth-child(2){transform:rotate(1.5deg) translateY(10px)}
   .card:nth-child(3){transform:rotate(-1deg)} .card:nth-child(4){transform:rotate(3deg) translateY(6px)}
   .card:hover { transform:rotate(0) translateY(-6px); }
@@ -62,11 +64,15 @@
   <h1>Ask the <em>Constitution</em> of Nepal.</h1>
   <p class="sub">Every answer is pulled from the actual text and cites the article it came from. When the document does not contain the answer, it says so instead of guessing.</p>
 
-  <div class="cards">
+  <div class="cards" id="cards" aria-label="Draggable article cards">
+    <div class="track" id="track">
     <div class="card"><b>Article 1</b><p>This Constitution is the fundamental law of Nepal.</p></div>
     <div class="card"><b>Article 2</b><p>Sovereignty and state power are vested in the Nepali people.</p></div>
     <div class="card"><b>Article 7</b><p>The Nepali language in Devanagari script is the official language.</p></div>
     <div class="card"><b>Article 10</b><p>No citizen of Nepal shall be deprived of citizenship.</p></div>
+    <div class="card"><b>Article 16</b><p>Every person has the right to live with dignity.</p></div>
+    <div class="card"><b>Article 17</b><p>Every citizen has freedom of opinion and expression.</p></div>
+    </div>
   </div>
 
   <form id="ask">
@@ -116,6 +122,26 @@
       answerEl.textContent = 'Could not reach the API. Is the server running?';
     }
   };
+
+  const cards = document.getElementById('cards'), track = document.getElementById('track');
+  let target = 0, current = 0, dragging = false, startX = 0, startTarget = 0;
+  const limit = () => Math.max(0, track.scrollWidth - cards.clientWidth);
+  cards.addEventListener('pointerdown', e => {
+    dragging = true; startX = e.clientX; startTarget = target;
+    cards.setPointerCapture(e.pointerId);
+  });
+  cards.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    target = Math.min(0, Math.max(-limit(), startTarget + e.clientX - startX));
+  });
+  ['pointerup', 'pointercancel'].forEach(name =>
+    cards.addEventListener(name, () => dragging = false));
+  (function glide() {
+    const ease = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0.085;
+    current += (target - current) * ease;
+    track.style.transform = `translateX(${current}px)`;
+    requestAnimationFrame(glide);
+  })();
 </script>
 </body>
 </html>

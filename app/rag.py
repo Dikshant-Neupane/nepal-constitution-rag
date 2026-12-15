@@ -165,8 +165,23 @@ def answer(index: HybridIndex, query: str, top_k: int = 5) -> dict:
     # meaning nor wording matches the corpus.
     if not hits or (rerank_top is not None and rerank_top < -4.0) or (
             rerank_top is None and coverage < 0.34 and dense_top < 0.72):
-        return {"answer": "The indexed documents do not contain enough evidence to answer this.",
-                "refused": True, "citations": [], "evidence": []}
+        return {
+            "answer": (
+                "That is outside what I can answer. I searched the Constitution "
+                "of Nepal and found nothing in it that covers this question, so "
+                "I will not guess. I can answer questions about fundamental "
+                "rights, citizenship, the President, Parliament, the judiciary, "
+                "and constitutional bodies. Try asking about one of those, or "
+                "name an article, for example: What does Article 17 say?"
+            ),
+            "refused": True, "reason": "out_of_scope",
+            "suggestions": [
+                "What rights do citizens have?",
+                "How is the President elected?",
+                "What does Article 17 say?",
+            ],
+            "citations": [], "evidence": [],
+        }
     citations = [{"chunk_id": c.chunk_id, "source": c.source, "heading": c.heading, "score": round(s, 4)}
                  for c, s in hits]
     lead = hits[0][0].text

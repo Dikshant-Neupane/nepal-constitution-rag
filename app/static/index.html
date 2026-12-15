@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG for the Constitution of Nepal</title>
+<style>
+  :root { --paper:#e8e3d8; --ink:#171512; --red:#c8102e; --blue:#003893; --line:#17151222; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font-family: Georgia, 'Times New Roman', serif; }
+  .ticker { background:var(--ink); color:var(--paper); overflow:hidden; white-space:nowrap;
+            font-family: ui-monospace, monospace; font-size:12px; letter-spacing:.14em;
+            text-transform:uppercase; padding:8px 0; }
+  .ticker span { display:inline-block; animation: tick 28s linear infinite; }
+  @keyframes tick { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  main { max-width:1080px; margin:0 auto; padding:56px 24px 90px; }
+  .kicker { font-family: ui-monospace, monospace; font-size:12px; letter-spacing:.18em;
+            text-transform:uppercase; display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--ink); padding-bottom:10px; }
+  h1 { font-size:clamp(44px, 8vw, 96px); line-height:.95; font-weight:400; margin:34px 0 8px; }
+  h1 em { color:var(--red); font-style:italic; }
+  .sub { font-size:19px; max-width:620px; line-height:1.5; }
+  .cards { display:flex; gap:14px; margin:44px 0 8px; flex-wrap:wrap; }
+  .card { background:#fffdf7; border:1px solid var(--ink); padding:16px; width:230px;
+          box-shadow:5px 5px 0 var(--ink); transition:transform .35s cubic-bezier(.2,.9,.25,1.2); }
+  .card:nth-child(1){transform:rotate(-3deg)} .card:nth-child(2){transform:rotate(1.5deg) translateY(10px)}
+  .card:nth-child(3){transform:rotate(-1deg)} .card:nth-child(4){transform:rotate(3deg) translateY(6px)}
+  .card:hover { transform:rotate(0) translateY(-6px); }
+  .card b { font-family:ui-monospace,monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+  .card p { margin:8px 0 0; font-size:15px; line-height:1.45; }
+  form { margin-top:54px; border-top:2px solid var(--ink); padding-top:26px; }
+  label { font-family:ui-monospace,monospace; font-size:12px; letter-spacing:.16em; text-transform:uppercase; }
+  .row { display:flex; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  input { flex:1; min-width:260px; font:inherit; font-size:20px; padding:16px 18px;
+          background:transparent; border:1px solid var(--ink); border-radius:999px; outline:none; }
+  input:focus { background:#fffdf7; box-shadow:4px 4px 0 var(--blue); }
+  button { font:inherit; font-size:17px; padding:16px 30px; border-radius:999px; cursor:pointer;
+           background:var(--red); color:#fff; border:1px solid var(--ink);
+           box-shadow:4px 4px 0 var(--ink); transition:transform .15s ease, box-shadow .15s ease; }
+  button:hover { transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); }
+  button:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .examples { margin-top:16px; display:flex; gap:8px; flex-wrap:wrap; }
+  .examples button { background:transparent; color:var(--ink); font-size:14px; padding:8px 14px; box-shadow:none; }
+  .examples button:hover { background:var(--ink); color:var(--paper); transform:none; }
+  #result { margin-top:40px; display:none; }
+  .answer { font-size:21px; line-height:1.6; background:#fffdf7; border:1px solid var(--ink);
+            padding:26px; box-shadow:6px 6px 0 var(--blue); }
+  .cite { margin-top:14px; border-left:3px solid var(--red); padding:4px 0 4px 16px; }
+  .cite b { font-family:ui-monospace,monospace; font-size:12px; letter-spacing:.1em; }
+  .cite p { margin:4px 0; color:#3c382f; line-height:1.5; }
+  footer { margin-top:70px; border-top:1px solid var(--line); padding-top:16px;
+           font-family:ui-monospace,monospace; font-size:12px; letter-spacing:.08em;
+           display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="ticker"><span>Constitution of Nepal · 457 chunks · Hit@5 0.967 · MRR 0.933 · Answers cite their article · Abstains when unsure ·&nbsp;Constitution of Nepal · 457 chunks · Hit@5 0.967 · MRR 0.933 · Answers cite their article · Abstains when unsure ·&nbsp;</span></div>
+<main>
+  <div class="kicker"><span>Retrieval, measured</span><span>Kathmandu, Nepal</span></div>
+  <h1>Ask the <em>Constitution</em> of Nepal.</h1>
+  <p class="sub">Every answer is pulled from the actual text and cites the article it came from. When the document does not contain the answer, it says so instead of guessing.</p>
+
+  <div class="cards">
+    <div class="card"><b>Article 1</b><p>This Constitution is the fundamental law of Nepal.</p></div>
+    <div class="card"><b>Article 2</b><p>Sovereignty and state power are vested in the Nepali people.</p></div>
+    <div class="card"><b>Article 7</b><p>The Nepali language in Devanagari script is the official language.</p></div>
+    <div class="card"><b>Article 10</b><p>No citizen of Nepal shall be deprived of citizenship.</p></div>
+  </div>
+
+  <form id="ask">
+    <label for="q">Your question</label>
+    <div class="row">
+      <input id="q" placeholder="What does the constitution say about citizenship?" autocomplete="off">
+      <button type="submit">Ask</button>
+    </div>
+    <div class="examples">
+      <button type="button">What is the official language of Nepal?</button>
+      <button type="button">Can a citizen be deprived of citizenship?</button>
+      <button type="button">What is the price of petrol today?</button>
+    </div>
+  </form>
+
+  <section id="result">
+    <div class="answer" id="answer"></div>
+    <div id="cites"></div>
+  </section>
+
+  <footer>
+    <span>Hybrid BM25 + TF-IDF retrieval</span>
+    <span>Golden set: 30 answerable, 6 unanswerable</span>
+    <span>Not legal advice</span>
+  </footer>
+</main>
+<script>
+  const form = document.getElementById('ask'), input = document.getElementById('q');
+  const result = document.getElementById('result'), answerEl = document.getElementById('answer');
+  const cites = document.getElementById('cites');
+  document.querySelectorAll('.examples button').forEach(b =>
+    b.onclick = () => { input.value = b.textContent; form.requestSubmit(); });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const question = input.value.trim();
+    if (!question) return;
+    answerEl.textContent = 'Searching the text…';
+    cites.innerHTML = ''; result.style.display = 'block';
+    try {
+      const r = await fetch('/ask', { method:'POST', headers:{'content-type':'application/json'},
+                                      body: JSON.stringify({question}) });
+      const data = await r.json();
+      answerEl.textContent = data.answer;
+      cites.innerHTML = data.citations.map((c, i) =>
+        `<div class="cite"><b>[${i+1}] ${c.chunk_id} · score ${c.score}</b><p>${data.evidence[i] || ''}</p></div>`).join('');
+    } catch {
+      answerEl.textContent = 'Could not reach the API. Is the server running?';
+    }
+  };
+</script>
+</body>
+</html>

@@ -146,7 +146,9 @@ class HybridIndex:
                     break
         candidates = sorted(fused, key=fused.get, reverse=True)[:20]
         self.last_rerank_top = None
-        if self._reranker is not None and candidates:
+        if match:
+            self.last_rerank_top = 10.0
+        elif self._reranker is not None and candidates:
             scores = list(self._reranker.rerank(
                 query, [self.chunks[i].text for i in candidates]))
             order = sorted(range(len(candidates)), key=lambda j: -scores[j])

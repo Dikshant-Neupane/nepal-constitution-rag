@@ -1,4 +1,4 @@
-# Nepal Law RAG with Evals
+# RAG for the Constitution of Nepal
 
 A retrieval-augmented question answering system over the Constitution of Nepal
 (English text published by the Nepal Law Commission), built to prove production

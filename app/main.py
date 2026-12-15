@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 from app.rag import answer, load_index
 
-app = FastAPI(title="Nepal Law RAG with Evals")
+app = FastAPI(title="RAG for the Constitution of Nepal")
 index = load_index()
 
 

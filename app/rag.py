@@ -72,7 +72,15 @@ class HybridIndex:
         self.idf = {w: math.log(1 + (n - c + 0.5) / (c + 0.5)) for w, c in df.items()}
         self.avg_len = sum(len(t) for t in self.doc_tokens) / max(n, 1)
         self._embedder = None
+        self._reranker = None
         self.vectors = self._load_vectors(cache_dir)
+        if self.vectors is not None:
+            try:
+                from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+                self._reranker = TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2")
+            except Exception:
+                self._reranker = None
 
     def _load_vectors(self, cache_dir):
         try:
@@ -136,8 +144,15 @@ class HybridIndex:
                 if chunk.text.startswith(prefix):
                     fused[i] = fused.get(i, 0) + 1.0
                     break
-        best = sorted(fused, key=fused.get, reverse=True)[:top_k]
-        return [(self.chunks[i], fused[i]) for i in best]
+        candidates = sorted(fused, key=fused.get, reverse=True)[:20]
+        self.last_rerank_top = None
+        if self._reranker is not None and candidates:
+            scores = list(self._reranker.rerank(
+                query, [self.chunks[i].text for i in candidates]))
+            order = sorted(range(len(candidates)), key=lambda j: -scores[j])
+            self.last_rerank_top = float(scores[order[0]])
+            candidates = [candidates[j] for j in order]
+        return [(self.chunks[i], fused[i]) for i in candidates[:top_k]]
 
 
 def answer(index: HybridIndex, query: str, top_k: int = 5) -> dict:
@@ -145,8 +160,11 @@ def answer(index: HybridIndex, query: str, top_k: int = 5) -> dict:
     q = set(tokens(query))
     coverage = len(q & set(tokens(hits[0][0].text))) / len(q) if hits and q else 0.0
     dense_top = getattr(index, "last_dense_top", 0.0)
-    # Refuse when neither meaning nor wording matches the corpus.
-    if not hits or (coverage < 0.34 and dense_top < 0.72):
+    rerank_top = getattr(index, "last_rerank_top", None)
+    # Refuse when the reranker sees no relevant evidence, or when neither
+    # meaning nor wording matches the corpus.
+    if not hits or (rerank_top is not None and rerank_top < -4.0) or (
+            rerank_top is None and coverage < 0.34 and dense_top < 0.72):
         return {"answer": "The indexed documents do not contain enough evidence to answer this.",
                 "refused": True, "citations": [], "evidence": []}
     citations = [{"chunk_id": c.chunk_id, "source": c.source, "heading": c.heading, "score": round(s, 4)}

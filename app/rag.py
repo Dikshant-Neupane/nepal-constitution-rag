@@ -19,6 +19,8 @@ EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 # must cache there instead of fastembed's cwd-relative default.
 MODEL_CACHE = os.environ.get(
     "FASTEMBED_CACHE_PATH", os.path.join(tempfile.gettempdir(), "fastembed_cache"))
+os.environ.setdefault("HF_HOME", os.path.join(tempfile.gettempdir(), "hf_home"))
+os.environ.setdefault("XDG_CACHE_HOME", os.path.join(tempfile.gettempdir(), "cache"))
 
 
 def stem(word: str) -> str:

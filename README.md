@@ -5,6 +5,9 @@ English text of the Constitution of Nepal. It returns an extract from the
 highest-ranked passage with a chunk citation, or declines to answer when its
 relevance checks fail. It does not generate an explanation.
 
+Live demo: https://nepal-constitution-rag.vercel.app (first question on a
+cold instance downloads the embedding models, so it can take a minute).
+
 ![Front page](docs/front-page.png)
 
 The screenshot is illustrative; its displayed metrics are not a live

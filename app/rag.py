@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import tempfile
 import math
 import re
 from collections import Counter
@@ -13,6 +15,10 @@ STOP = set(
     "what does do say says about which who whom when where why how can could article".split()
 )
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
+# Serverless filesystems are read-only outside /tmp, so model downloads
+# must cache there instead of fastembed's cwd-relative default.
+MODEL_CACHE = os.environ.get(
+    "FASTEMBED_CACHE_PATH", os.path.join(tempfile.gettempdir(), "fastembed_cache"))
 
 
 def stem(word: str) -> str:
@@ -78,7 +84,7 @@ class HybridIndex:
             try:
                 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-                self._reranker = TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2")
+                self._reranker = TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2", cache_dir=MODEL_CACHE)
             except Exception:
                 self._reranker = None
 
@@ -88,7 +94,7 @@ class HybridIndex:
             from fastembed import TextEmbedding
         except ImportError:
             return None
-        self._embedder = TextEmbedding(EMBED_MODEL)
+        self._embedder = TextEmbedding(EMBED_MODEL, cache_dir=MODEL_CACHE)
         texts = [f"{c.heading}\n{c.text}" for c in self.chunks]
         digest = hashlib.sha256("\n".join(texts).encode()).hexdigest()[:16]
         cache = Path(cache_dir) / f"embeddings-{digest}.npy" if cache_dir else None
